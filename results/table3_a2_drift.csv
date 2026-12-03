@@ -1,0 +1,4 @@
+arm,detect_s,repair_s,routed_to_BS,low_conf,disruption_s,perturbed
+No maintenance,nan,nan,0%,97%,0.0,0.0
+Low-traffic window,9.011888710572618,16.838129178227565,100%,0%,0.5571520560781332,1.3
+Immediate,9.011888710572618,11.351587535180455,100%,0%,0.7329055828197593,2.566666666666667

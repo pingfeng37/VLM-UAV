@@ -1,0 +1,5 @@
+# The algorithms (reliable_vlm/*.py) use only the Python standard library (Python >= 3.8).
+# The simulation, experiments and tests additionally need:
+numpy>=1.22
+matplotlib>=3.5
+pytest>=7

@@ -1,0 +1,13 @@
+host,path,profile,artifact_mb,transfer_s,load_s,start_s,total_s
+jetson,wasm_two_tier,qwen2-vl-2b,8.2,1.1927272727272726,0.0,0.7338,1.9265272727272726
+jetson,wasm_two_tier,smolvlm-500m,8.2,1.1927272727272726,0.0,0.7338,1.9265272727272726
+jetson,docker_prepulled,qwen2-vl-2b,0.0,0.0,0.0,0.8,0.8
+jetson,docker_prepulled,smolvlm-500m,0.0,0.0,0.0,0.65,0.65
+jetson,docker_cold,qwen2-vl-2b,1889.0,274.76363636363635,1.7,0.8,277.26363636363635
+jetson,docker_cold,smolvlm-500m,670.0,97.45454545454545,0.6,0.65,98.70454545454545
+x86,wasm_two_tier,qwen2-vl-2b,8.2,1.1927272727272726,0.0,3.17,4.362727272727272
+x86,wasm_two_tier,smolvlm-500m,8.2,1.1927272727272726,0.0,2.9,4.092727272727273
+x86,docker_prepulled,qwen2-vl-2b,0.0,0.0,0.0,0.8,0.8
+x86,docker_prepulled,smolvlm-500m,0.0,0.0,0.0,0.65,0.65
+x86,docker_cold,qwen2-vl-2b,1889.0,274.76363636363635,1.7,0.8,277.26363636363635
+x86,docker_cold,smolvlm-500m,670.0,97.45454545454545,0.6,0.65,98.70454545454545

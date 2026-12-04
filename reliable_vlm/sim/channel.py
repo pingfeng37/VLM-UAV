@@ -4,7 +4,7 @@ All nodes share one 802.11ac channel whose effective rate falls with the
 number of contenders, from 54.0 Mbps at n = 2 to 38.1 Mbps at n = 20; the
 figure already includes the health-probe load. Code-module transfers are
 sampled on this channel with a noise CV of 0.093 instead of being injected as
-constants. Detection and runtime cold start are sampled around the Table 3
+constants. Detection and runtime cold start are sampled around the Table 4
 stage means.
 """
 import math

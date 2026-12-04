@@ -9,7 +9,7 @@ has to move and start, not by running WasmEdge or Docker:
 * ``docker_prepulled`` the container image is already on the node;
 * ``docker_cold``    the full image is pulled, loaded and started.
 
-Stage times are the testbed measurements of Tables 3 and 4; this module turns
+Stage times are the testbed measurements of Tables 4 and 5; this module turns
 them into activation times and into the fleet storage / update-airtime figures
 of Table 6.
 """
@@ -23,12 +23,12 @@ from .params import CODE_MB, LINK_MBPS, PROFILES, STAGE_MEAN, staged_nodes
 
 SUBSTRATES = ("wasm_two_tier", "wasm_staged", "docker_prepulled", "docker_cold")
 
-# Table 4 (x86 host, 55 Mbps throttled, cold page cache, n = 10)
+# Table 5 (x86 host, 55 Mbps throttled, cold page cache, n = 10)
 X86_WASM_COLD_START = {"smolvlm-500m": 2.90, "qwen2-vl-2b": 3.17}   # incl. 583 MB x86 plugin
 DOCKER_START = {"smolvlm-500m": 0.65, "qwen2-vl-2b": 0.80}          # docker run -> ready
 DOCKER_LOAD = {"smolvlm-500m": 0.6, "qwen2-vl-2b": 1.7}             # docker load
 DOCKER_RUNTIME_LAYER_MB = 169.6   # runtime layer invalidated by a code update (Sec. 5.4)
-JETSON_WASM_COLD_START = STAGE_MEAN["cold_start"]                  # Table 3 anchor
+JETSON_WASM_COLD_START = STAGE_MEAN["cold_start"]                  # Table 4 anchor
 
 
 @dataclass

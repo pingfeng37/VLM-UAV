@@ -1,4 +1,4 @@
-"""Failure-free collaborative serving (Section 5.2, Table 2 serving rows).
+"""Failure-free collaborative serving (Section 5.2, Table 3 serving rows).
 
     python -m experiments.serving
 """
@@ -19,10 +19,10 @@ def main(trials: int = 10):
                      "P50_ms": r["p50_ms"], "P95_ms": r["p95_ms"], "CV": r["cv"],
                      "P95_deployable_ms": r["p95_deployable_ms"], "CV_deployable": r["cv_deployable"],
                      "OOM_per_trial": r["oom"], "dropped_per_trial": r["dropped"]})
-    write_table("table2_serving", rows,
+    write_table("table3_serving", rows,
                 ["scheduler", "throughput_per_min", "P50_ms", "P95_ms", "CV", "P95_deployable_ms",
                  "CV_deployable", "OOM_per_trial", "dropped_per_trial"],
-                title="Table 2 (serving rows): failure-free three-scenario mix at 85 tasks/min "
+                title="Table 3 (serving rows): failure-free three-scenario mix at 85 tasks/min "
                       "(simulation, n = 2, %d trials of 10 min)" % trials,
                 note="Latencies over completed tasks. Aerial-Solo cannot run LLaVA-1.5-7B on the "
                      "edge (OOM); edge requests exceeding T_max = 60 s are dropped.")

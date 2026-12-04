@@ -1,4 +1,4 @@
-"""Failure-free collaborative serving (Section 5.2, Table 2).
+"""Failure-free collaborative serving (Section 5.2, Table 3).
 
 A small queueing model of the testbed: one BS GPU server and n UAV edge nodes,
 each a FIFO single server. Requests of the three scenarios (LLaVA-1.5-7B,

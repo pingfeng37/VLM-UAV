@@ -36,7 +36,7 @@ def migrate_latency(p: Profile, code_loaded: bool, weights_loaded: bool,
 
 @dataclass
 class StageTimes:
-    """Stage means of one recovery operator, in seconds (Table 3, A3 stages)."""
+    """Stage means of one recovery operator, in seconds (Table 4, A3 stages)."""
     detection_s: float = 0.1088          # failure detection by the health probe
     cold_start_s: float = 0.7338         # WasmEdge init + mmap of the resident m_w
     transfer_s: Optional[float] = None   # measured m_code transfer; None -> size / B_net(d)

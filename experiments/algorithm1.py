@@ -1,4 +1,4 @@
-"""Algorithm 1 end to end on the simulated testbed (Section 5.3, Table 3 A1/A2).
+"""Algorithm 1 end to end on the simulated testbed (Section 5.3, Table 4 A1/A2).
 
 * ``a1``  fault injection: 10 trials per budget K in {1, 2}, failure types F1, F2,
           F3 in rotation. A trial is matched if every action executed after a
@@ -75,8 +75,8 @@ def a1():
         tot = sum(c[0] for c in counts.values()), sum(c[1] for c in counts.values())
         rows.append({"K": K, **{f: "%d/%d" % tuple(c) for f, c in counts.items()},
                      "total": "%d/%d" % tot, "aborts": aborts})
-    write_table("table3_a1_coverage", rows, ["K", "F1", "F2", "F3", "total", "aborts"],
-                title="Table 3, A1: injected failures answered by the assigned policy entry",
+    write_table("table4_a1_coverage", rows, ["K", "F1", "F2", "F3", "total", "aborts"],
+                title="Table 4, A1: injected failures answered by the assigned policy entry",
                 note="F1 partition / F2 OOM hit d1 while the BS queue is occupied; F3 is a BS "
                      "rejection. For K = 2 the recovery node fails as well.")
 
@@ -148,9 +148,9 @@ def a2(trials: int = 30):
         rows.append({"arm": name, "detect_s": agg["detect_s"], "repair_s": agg["repair_s"],
                      "routed_to_BS": pct(agg["on_bs"]), "low_conf": pct(agg["low_conf"]),
                      "disruption_s": agg["disruption_s"], "perturbed": agg["perturbed"]})
-    write_table("table3_a2_drift", rows,
+    write_table("table4_a2_drift", rows,
                 ["arm", "detect_s", "repair_s", "routed_to_BS", "low_conf", "disruption_s", "perturbed"],
-                title="Table 3, A2: policy maintenance after a confidence shift at t = 150 s "
+                title="Table 4, A2: policy maintenance after a confidence shift at t = 150 s "
                       "(%d trials per arm)" % trials,
                 note="Detect: drift onset -> eta_t > theta_refresh = 0.30 (maintenance placed). Repair: "
                      "onset -> re-synthesized policy loaded. Routed to BS / low-conf.: last 20 tasks of "

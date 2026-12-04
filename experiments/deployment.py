@@ -1,4 +1,4 @@
-"""Lightweight deployment overhead (Section 5.4, Tables 4 and 6, Fig. 7).
+"""Lightweight deployment overhead (Section 5.4, Tables 5 and 6, Fig. 7).
 
 Activation paths are computed from the artifact sizes and the measured stage
 times; the fleet economics follow from the per-node artifacts and the link.
@@ -23,11 +23,11 @@ def main():
                 rows.append({"host": host, "path": sub, "profile": p.name, "artifact_mb": moved,
                              "transfer_s": a.transfer_s, "load_s": a.load_s, "start_s": a.start_s,
                              "total_s": a.total_s})
-    write_table("table4_activation", rows,
+    write_table("table5_activation", rows,
                 ["host", "path", "profile", "artifact_mb", "transfer_s", "load_s", "start_s", "total_s"],
-                title="Table 4: recovery-activation paths at 55 Mbps (detection excluded)",
+                title="Table 5: recovery-activation paths at 55 Mbps (detection excluded)",
                 note="x86 Wasm start includes the 583 MB x86-only wasi_nn-ggml plugin; the Jetson "
-                     "anchor is 0.73 s (Table 3). Largest artifact that fits the 3 s budget at 55 Mbps: "
+                     "anchor is 0.73 s (Table 4). Largest artifact that fits the 3 s budget at 55 Mbps: "
                      "%.1f MB." % max_artifact_mb())
     plot_activation([r for r in rows if r["host"] == "jetson"], max_artifact_mb())
 

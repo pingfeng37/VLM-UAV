@@ -1,75 +1,67 @@
-<div align="center">
+# Reliable and Lightweight Edge–Cloud Collaborative VLM Inference for Multi-UAV Systems
 
-# Reliable & Lightweight Edge–Cloud VLM Inference for Multi-UAV Systems
+Official code for the paper **"Reliable and Lightweight Edge–Cloud Collaborative Vision-Language Model Inference for Intelligent Multi-UAV Systems"**.
 
-**Companion code for the paper**<br>
-*Reliable and Lightweight Edge–Cloud Collaborative Vision-Language Model Inference for Intelligent Multi-UAV Systems*
+> **Note.** This repository is the *local simulation implementation* of the method: the FOND planner, the orchestrator (Algorithm 1), the two-tier deployment model, and a testbed-calibrated simulator. The physical testbed of the paper (Jetson Nano UAVs, WasmEdge runtime) is not part of this code.
 
-![python](https://img.shields.io/badge/python-3.8%2B-3776AB?logo=python&logoColor=white)
-![core deps](https://img.shields.io/badge/core-stdlib%20only-success)
-![tests](https://img.shields.io/badge/tests-21%20passed-brightgreen)
-![runtime](https://img.shields.io/badge/all%20experiments-~6%20s-blue)
+<p align="center">
+  <img src="docs/figs/overview.png" width="92%" alt="System overview">
+</p>
 
-[Overview](#overview) •
-[Quick start](#quick-start) •
-[Reproducing the paper](#reproducing-the-paper) •
-[Results](#results) •
-[Code map](#code-map) •
-[Simplifications](#simplifications) •
-[Citation](#citation)
+## Highlights
 
-</div>
+- **Pre-verified fallback policy.** Orchestration under node failures is a FOND planning problem with a per-episode failure budget *K*. The policy covering every failure sequence of up to *K* failures is synthesized and exhaustively checked before deployment; online recovery is an O(1) table lookup.
+- **Bounded recovery time.** The same check returns the recovery time of the worst covered branch (Proposition 1). A fallback runtime is ready **2.05 s** after a node failure, inside the 3 s activation budget.
+- **Two-tier Wasm deployment.** Quantized GGUF weights are pre-staged on the UAVs; recovery moves only the **8.2 MB** code module. A container cold pull needs about 102 s on the same nodes, and a fleet-wide code update drops from up to 3,770 s to 12 s.
+- **Drift-triggered maintenance.** A drift indicator triggers re-synthesis between recovery episodes, so the policy stays valid over long missions.
 
----
+<p align="center">
+  <img src="docs/figs/architecture.png" width="92%" alt="Orchestration with a pre-verified fallback policy">
+</p>
 
-## Overview
+## Repository structure
 
-A fleet of UAVs serves vision-language requests together with a ground base station (BS). Compact 4-bit VLMs run on the UAVs, and a larger VLM runs on the BS. This repository implements the two ideas of the paper:
-
-- **Pre-verified fallback planning.** Orchestration under node failures is a FOND planning problem with a per-episode failure budget *K*. Before the mission, the planner synthesizes a policy table that covers every sequence of up to *K* failures, checks it exhaustively, and computes the recovery time of its worst covered branch. Online, each recovery is a table lookup.
-- **Two-tier Wasm deployment.** Quantized GGUF weights are pre-staged on the UAVs. Recovery moves only the 8.2 MB code module, so every fallback action has a cost bound of seconds instead of the minutes a container pull takes.
-
-```mermaid
-flowchart LR
-    subgraph Offline["Phase 1 · offline on the BS"]
-        A[FOND model<br/>Table 1] --> B[Counter-augmented P_K<br/>Theorem 1]
-        B --> C[Strong-solution synthesis<br/>+ cost ranking]
-        C --> D[Exhaustive check<br/>W_K, Ŵ_K · Prop. 1]
-    end
-    subgraph Online["Phase 2 · online"]
-        E[State monitor<br/>s_t, k_fail] --> F{"π*(s_t, k_fail)<br/>O(1) lookup"}
-        F -->|EXECUTE_LOCAL| G[UAV edge node]
-        F -->|OFFLOAD_STATION| H[Base station]
-        F -->|MIGRATE_CODE| I[8.2 MB code module<br/>to a staged node]
-    end
-    subgraph Maint["Phase 3 · between episodes"]
-        J[Drift η_t > θ_refresh] --> K[Greedy placement<br/>in low-traffic windows]
-        K --> L[Re-synthesis]
-    end
-    D --> F
-    L --> F
+```text
+reliable_vlm/
+├── model.py          State (Eq. 1), predicates (Eq. 2, 4), FOND actions of Table 1
+├── cost.py           Action cost (Eq. 3), placement-aware migration cost (Eq. 5)
+├── planner.py        Counter-augmented problem P_K (Theorem 1), policy synthesis,
+│                     exhaustive verification, recovery-time bound (Proposition 1)
+├── orchestrator.py   Algorithm 1: offline synthesis, online loop, drift-triggered maintenance
+├── maintenance.py    Greedy job placement in low-traffic windows, disruption (Eq. 9)
+├── monitor.py        State monitor and drift indicator
+├── deployment.py     Two-tier Wasm and container activation paths, fleet staging economics
+├── params.py         System parameters of the paper
+└── sim/              Testbed-calibrated simulator: channel, recovery episodes,
+                      serving queue, simulated execution layer
+experiments/          One script per group of paper tables and figures
+tests/                Checks of Theorem 1, Proposition 1, Eq. (5), Eq. (9) and Algorithm 1
+pddl/domain.pddl      Table 1 in IPC-2008 FOND syntax
+docs/figs/            Figures of the paper used in this README
 ```
 
-> [!NOTE]
-> This is a **theoretical demonstration**. The physical testbed (Jetson Nano UAVs, WasmEdge, real VLMs) is replaced by a small simulation whose stage times are sampled around the paper's measurements. The planner, the guarantees and Algorithm 1 are implemented as described in the paper and run unchanged on top of it.
+The algorithm modules (`model`, `cost`, `planner`, `monitor`, `maintenance`, `orchestrator`) use only the Python standard library. The simulator and the experiments need `numpy` and `matplotlib`.
 
-## Quick start
+## Installation
 
 ```bash
-pip install -r requirements.txt     # numpy, matplotlib, pytest
+git clone <this-repository>
+cd reliable-vlm-uav
+pip install -r requirements.txt
 ```
+
+Python 3.8 or newer is required.
+
+## Usage
+
+Run the tests, then every experiment (about 6 s in total). Tables are written to `results/*.md` and `results/*.csv`, figures to `results/figs/`.
 
 ```bash
-python -m pytest -q tests           # 21 checks of the formal claims
+python -m pytest -q tests
+python -m experiments.run_all
 ```
 
-```bash
-python -m experiments.run_all       # every table and figure, ~6 s
-```
-
-Outputs go to `results/*.md` and `results/*.csv` (tables) and `results/figs/*.png` (figures).
-
-To watch Algorithm 1 handle the recovery episode of Section 3.3 step by step:
+The recovery episode of Section 3.3 (*d₁* runs out of memory, the code transfer to *d₂* is cut off, the BS completes the request) can be replayed on its own:
 
 ```bash
 python -m experiments.algorithm1 episode
@@ -83,134 +75,130 @@ Recovery episode of Section 3.3 (K = 2):
 completed: ['t1'] | online re-syntheses: 0 | W_K = 6.00 s, W_hat_K = 2.89 s
 ```
 
-Node *d1* runs out of memory, the code transfer to *d2* is cut off, and the BS completes the request. Both failures are answered by pre-computed entries, and no search runs online.
+### Experiments
 
-## Reproducing the paper
+| Command | Paper item |
+|---|---|
+| `python -m experiments.serving` | Table 3 (failure-free serving) |
+| `python -m experiments.algorithm1 a1` | Table 4, A1 (failure injection F1–F3) |
+| `python -m experiments.algorithm1 a2` | Table 4, A2 (drift repair) |
+| `python -m experiments.deployment` | Tables 5 and 6, Fig. 7 (activation paths, staging economics) |
+| `python -m experiments.synthesis` | Table 7 (synthesis and verification) |
+| `python -m experiments.recovery attribution` | Fig. 6, Table S5 (planner × substrate) |
+| `python -m experiments.recovery scaling` | Tables 8 and 9, Fig. 8 (fleets of 2–20 UAVs) |
+| `python -m experiments.recovery coverage partition link` | Tables S9, S10, Fig. S3 (sensitivity) |
 
-| Command | Paper item | What it shows |
-|---|---|---|
-| `python -m experiments.serving` | Table 2 (serving rows) | P95, CV and throughput of each scheduler at 85 tasks/min |
-| `python -m experiments.algorithm1 a1` | Table 3, A1 | F1–F3 failures injected at K = 1, 2 are answered by their policy entry |
-| `python -m experiments.algorithm1 a2` | Table 3, A2 | confidence drift is detected and repaired by re-synthesis |
-| `python -m experiments.deployment` | Tables 4, 6 · Fig. 7 | activation paths, storage and code-update airtime |
-| `python -m experiments.synthesis` | Table 7 | states, synthesis time, checker counts, W_K and Ŵ_K |
-| `python -m experiments.recovery attribution` | Fig. 6 · Table S4 | planner × deployment substrate |
-| `python -m experiments.recovery scaling` | Tables 8, 9 · Fig. 8 | recovery from 2 to 20 UAVs, staging-blind and staging-aware |
-| `python -m experiments.recovery coverage partition link` | Tables S7, S8 · Fig. S3 | staging coverage, BS partition, link throughput |
+All scripts use fixed random seeds.
 
-Every script uses fixed seeds, so repeated runs give identical tables.
+### Using the planner directly
 
-## Results
+```python
+from reliable_vlm import params as pp
+from reliable_vlm.model import State
+from reliable_vlm.planner import FondPlanner
 
-### Values that follow from the model
+facts = pp.facts(n=5, bs_busy=True)          # weights pre-staged on ceil(n/2) UAVs
+s0 = State("qwen2-vl-2b", code_loaded=frozenset({"d1"}))
+planner = FondPlanner(pp.PROFILES, pp.cost_model(), K=2, outcome_weights=pp.OUTCOME_WEIGHTS)
 
-These are computed by the planner and the cost model, not sampled, so they match the paper exactly or to rounding.
-
-| Quantity | Paper | This repo |
-|---|---:|---:|
-| Recovery-time bound W_K (K = 1 / 2) | 3.00 / 6.00 s | 3.00 / 6.00 s |
-| Worst covered branch Ŵ_K, K = 1, any n | 2.05 s | 2.05 s |
-| Ŵ_K, K = 2, n = 2 / n ≥ 5 | 2.89 / 4.10 s | 2.89 / 4.10 s |
-| Longest execution, K = 1 / 2 | ≤ 4 / ≤ 6 actions | 3 / 5 actions |
-| A1: injected failures matched, K = 1 / 2 | 10/10 · 10/10 | 10/10 · 10/10 |
-| Largest artifact inside the 3 s budget at 55 Mbps | ≈ 15 MB | 14.8 MB |
-| Mean activation at 31 Mbps (design point B_min), simulated over 60 trials | 2.96 s | 2.97 s |
-| Fleet code-update airtime, n = 20: Wasm / Docker layer / Docker full | 12 / 499 / 3,770 s | 12 / 493 / 3,722 s |
-
-### Simulated results
-
-The simulation reproduces the trends of the paper. Its percentages and tails differ in detail, because it is a smaller model than the paper's simulator.
-
-<table>
-<tr>
-<td width="50%"><img src="results/figs/fig_attribution.png" alt="planner x substrate"></td>
-<td width="50%"><img src="results/figs/fig_activation.png" alt="activation paths"></td>
-</tr>
-<tr>
-<td><b>Planner × substrate (n = 2).</b> The substrate sets the order of magnitude: about 2 s on Wasm two-tier, about 0.9 s with a pre-pulled image, 100–280 s on a cold pull. On one substrate the planners differ by tenths of a second.</td>
-<td><b>Activation paths.</b> Activation time grows with the artifact that must cross the link. Only the code module fits the 3 s budget at 55 Mbps.</td>
-</tr>
-</table>
-
-<img src="results/figs/fig_sim_scale.png" alt="fleet scaling">
-
-**Fleet scaling.** The pre-computed policy keeps single-failure recovery inside the 3 s budget at every fleet size. The staging-blind DRL proxy and S-A-Opt lose success rate as the fleet grows, and their staging-aware variants (`-SA`) close most of that gap.
-
-| K = 1 recovery P95 (s) | FOND (ours) | Det. PDDL | DRL proxy | DRL-SA | S-A-Opt | S-A-Opt-SA |
-|---|---:|---:|---:|---:|---:|---:|
-| n = 2 | **2.27** | 2.59 | 2.58 | 2.58 | 2.42 | 2.56 |
-| n = 5 | **2.24** | 3.13 | 5.48 | 2.54 | 7.15 | 2.52 |
-| n = 10 | 2.91 | 3.25 | 7.94 | **2.51** | 10.83 | 2.72 |
-| n = 20 | **2.78** | 3.03 | 6.56 | 3.01 | 14.21 | 3.59 |
-
-**Drift repair (A2).** The confidence of one edge profile drops at t = 150 s. The drift indicator crosses θ_refresh = 0.30 after about 9 s, and the re-synthesized policy moves the degraded profile to the BS.
-
-| Arm | Detect (s) | Repair (s) | Low-confidence after | Tasks perturbed |
-|---|---:|---:|---:|---:|
-| No maintenance | n/a | n/a | 97% | 0 |
-| Low-traffic window | 9.0 | 16.8 | 0% | 1.3 |
-| Immediate | 9.0 | 11.4 | 0% | 2.6 |
-
-Placing the job in a low-traffic window perturbs about half as many tasks as running it at once, and the repair arrives about 5 s later.
-
-All tables, including the ones not shown here, are in [`results/`](results/).
-
-## Code map
-
-```text
-reliable_vlm/
-├── model.py          State (Eq. 1), predicates (Eq. 2, 4), FOND actions of Table 1
-├── cost.py           Action cost (Eq. 3), migration cost (Eq. 5), per-edge time bounds
-├── planner.py        P_K (Theorem 1), synthesis, exhaustive check, W_K / Ŵ_K (Prop. 1)
-├── orchestrator.py   Algorithm 1, three phases
-├── maintenance.py    Greedy placement in low-traffic windows, disruption (Eq. 9)
-├── monitor.py        Node reports → Boolean fluents, drift indicator η_t
-├── deployment.py     Wasm two-tier vs. Docker activation paths, fleet economics
-├── params.py         Every paper parameter, with its source table
-└── sim/
-    ├── channel.py    Shared 802.11ac channel and stage-time sampling
-    ├── recovery.py   Recovery episodes for the four planners and four substrates
-    ├── serving.py    Failure-free serving queue (Table 2)
-    ├── executor.py   Simulated execution layer behind Algorithm 1
-    └── setup.py      Builds the simulated testbed and an orchestrator
-experiments/          One script per group of paper tables, plus run_all.py
-tests/                Checks of Theorem 1, Proposition 1, Eq. (5), (9) and Algorithm 1
-pddl/domain.pddl      Table 1 in IPC-2008 FOND syntax, for reference
+policy = planner.synthesize(facts, s0)       # raises NoCoverageError if no policy exists
+print(policy.report.W_K, policy.report.W_hat_K)   # 6.0 s bound, 4.10 s worst covered branch
+print(policy.lookup(s0, 0))                  # pi*(s0, 0) -> EXECUTE_LOCAL(tau,d1)
 ```
 
-The algorithm modules (`model`, `cost`, `planner`, `monitor`, `maintenance`, `orchestrator`) use only the Python standard library. The execution layer sits behind the `Executor` interface in `orchestrator.py`. A real deployment would put WasmEdge nodes behind the same interface in place of `sim/executor.py`.
+`Orchestrator` in `reliable_vlm/orchestrator.py` runs Algorithm 1 on top of a monitor, a maintenance scheduler and an `Executor`. The simulated execution layer in `reliable_vlm/sim/executor.py` implements that interface; a deployment on real nodes would provide its own.
 
-<details>
-<summary><b>How Algorithm 1 works, step by step</b></summary>
+## Main results
 
-1. **Model.** `Domain` implements the four actions of Table 1 with their `oneof` branches. The failure branches (`node_fail`, `bs_reject`, `transfer_fail`) realize F1–F3 and record which component failed. `Facts` holds the fluents frozen during one synthesis (capacity, weight placement, BS load). `State` holds the fluents that change inside one recovery episode.
-2. **Synthesis** (`FondPlanner.synthesize`, line 3). It builds P_K and runs a backward fixpoint to get the covered set; a strong solution exists iff (s₀, 0) is in it. It then ranks the admissible actions in every covered state by outcome-weighted cost (Eq. 3). Last, it checks the table from every initial context and computes W_K at the design values and Ŵ_K at the measured stage means. A configuration without coverage raises `NoCoverageError` before deployment.
-3. **Online loop** (`Orchestrator.run`, lines 4–28). Each iteration observes the state and makes one lookup `π*(s_t, k_fail)`. Completion ends the episode and resets `k_fail`, a failure increments it, and queuing or a finished code transfer leaves it unchanged. A (K+1)-th failure, or a state with no table entry, triggers re-synthesis.
-4. **Maintenance** (lines 30–37). It is admitted when η_t > θ_refresh or jobs are pending, and only when `k_fail = 0`. Jobs are placed greedily in low-traffic windows. Once a job has run, the drifted (node, profile) pairs are marked degraded and the policy is re-synthesized.
+Numbers below are those reported in the paper.
 
-</details>
+### Collaborative inference and recovery (Table 3)
 
-## Simplifications
+| Metric | Det. PDDL | DRL | **Ours** |
+|---|---:|---:|---:|
+| E2E latency P95 (ms) | 330 | 416 | **244** |
+| Latency CV | 0.36 | 0.40 | **0.28** |
+| Recovery success, K = 1 | 97% | 97% | **100%** |
+| Recovery time, K = 1 (s) | 2.31 | 2.16 | **2.05** |
+| Recovery time, K = 2 (s) | 3.42 | 3.15 | **2.90** |
+| Warm-start dispatch (ms) | 118 | 138 | **52** |
+| Memory footprint, RSS (GB) | 3.1 | 3.6 | **1.9** |
 
-The method follows the paper. Where the full system would be heavy, the code uses a simple model instead:
+### Recovery episode, stage by stage (Table 4, A3)
 
-| Component | Paper | This repo |
-|---|---|---|
-| Nodes and VLMs | Jetson Nano UAVs, RTX 4070 Ti BS, real models | Stage times sampled around Table 3, Table S2 and Table S3 |
-| Confidence φ_τ | Model output | Scripted distribution, shifted to inject drift |
-| Wireless link | 802.11ac testbed; SimPy channel model | Shared channel, 54.0 Mbps (n = 2) to 38.1 Mbps (n = 20), transfer noise CV 0.093 |
-| Det. PDDL | Fast Downward `lama-first` | Staging-aware rule with the measured 0.22 s replanning cycle |
-| DRL | Trained PPO; proxy in simulation | Proxy only: BS-first prior 0.3, 150 ms forward pass |
-| Docker | Real images | Image sizes and start times of Table 4 |
-| Serving | Testbed trials | FIFO queue per node, Poisson arrivals, no Wi-Fi round trip |
+| Stage | Detection | Policy lookup | Code transfer (8.2 MB) | Runtime cold start | Total |
+|---|---:|---:|---:|---:|---:|
+| Mean (ms) | 108.8 | < 0.1 | 1,207.2 | 733.8 | **2,049.8** |
 
-The paper does not give a few values, so they were chosen here and are marked in [`params.py`](reliable_vlm/params.py): per-profile memory demands, the outcome frequencies used to rank actions, and the drift window |T_recent| = 10.
+<p align="center">
+  <img src="docs/figs/deployment.png" width="88%" alt="Two-tier deployment">
+</p>
 
-> [!IMPORTANT]
-> Known differences from the paper:
-> - Serving latencies are lower than on the testbed, because the queue model omits the wireless round trip.
-> - Synthesis state counts are smaller, because the state encoding is coarser.
-> - On a Docker cold pull, the DRL proxy recovers within budget in about 37% of trials, against 0% in the paper. Its BS-first prior sometimes routes the recovery to the BS, which holds every artifact and needs no image pull in this model.
+### Planner × deployment substrate (Fig. 6)
+
+On the same substrate the four planners recover within 0.26 s of each other. The substrate decides whether recovery takes seconds.
+
+| Substrate | K = 1 recovery time |
+|---|---:|
+| Wasm two-tier | 2.05 – 2.31 s |
+| Docker, image pre-pulled | 0.79 – 0.85 s |
+| Docker, cold pull | ≈ 102 s |
+
+<p align="center">
+  <img src="docs/figs/attribution.png" width="88%" alt="Planner x substrate recovery analysis">
+</p>
+
+### Policy synthesis and verification (Table 7)
+
+| n | K | Reachable states | Synthesis (ms) | Failure sequences | Execution paths | Ŵ_K (s) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 1 | 151 | 3 | 8 | 42 | 2.05 |
+| 2 | 2 | 226 | 6 | 23 | 90 | 2.89 |
+| 5 | 1 | 287 | 7 | 8 | 50 | 2.05 |
+| 5 | 2 | 638 | 20 | 23 | 110 | 4.10 |
+| 10 | 1 | 703 | 18 | 8 | 66 | 2.05 |
+| 10 | 2 | 2,806 | 91 | 23 | 150 | 4.10 |
+| 20 | 1 | 2,583 | 69 | 8 | 106 | 2.05 |
+| 20 | 2 | 22,786 | 1,086 | 23 | 250 | 4.10 |
+
+Every execution reaches the goal in every configuration. The bound is W_K = K × 3 s at the design values of assumption A3.
+
+### Fleet-scale recovery (Table 9, K = 1)
+
+Recovery success within the 3 s budget / recovery-time P95 (s). `-SA` marks the staging-aware variants.
+
+| n | FOND (ours) | Det. PDDL | DRL | DRL-SA | S-A-Opt | S-A-Opt-SA |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 97% / 2.6 | 97% / 2.6 | 97% / 2.5 | 97% / 2.4 | 97% / 2.5 | 97% / 2.6 |
+| 5 | 97% / 2.3 | 93% / 3.4 | 67% / 5.6 | 97% / 2.5 | 53% / 6.5 | 100% / 2.5 |
+| 10 | 97% / 2.4 | 97% / 2.6 | 63% / 5.1 | 90% / 2.5 | 47% / 8.5 | 93% / 3.9 |
+| 20 | **100% / 2.8** | 83% / 5.0 | 63% / 7.5 | 90% / 3.4 | 50% / 11.8 | 87% / 4.2 |
+
+<p align="center">
+  <img src="docs/figs/sim_scale.png" width="88%" alt="Simulation scalability across fleet sizes">
+</p>
+
+### Assumption tests (Table 4, A1 and A2)
+
+| A1: failures answered by the assigned policy entry | F1 partition | F2 edge OOM | F3 BS overload | Total |
+|---|---:|---:|---:|---:|
+| K = 1 | 4/4 | 3/3 | 3/3 | 10/10 |
+| K = 2 | 4/4 | 3/3 | 3/3 | 10/10 |
+
+| A2: drift repair (30 trials per arm) | Detection (s) | Within SLO | Disruption (s) | Low-confidence |
+|---|---:|---:|---:|---:|
+| No maintenance | n/a | 5% | 0.00 | 96% |
+| Low-traffic window | 4.3 | 85% | 0.07 | 7% |
+| Immediate | 4.3 | 89% | 0.88 | 7% |
+
+### Lightweight deployment (Table 6)
+
+| n | Staged nodes | Per-node storage, Wasm / Docker (MB) | Code-update airtime: Wasm | Docker (layer-cached) | Docker (full) |
+|---:|---:|---:|---:|---:|---:|
+| 2 | 2 | 2,174 / 2,559 | 2 s | 100 s | 754 s |
+| 5 | 3 | 2,174 / 2,559 | 4 s | 150 s | 1,131 s |
+| 10 | 5 | 2,174 / 2,559 | 6 s | 250 s | 1,885 s |
+| 20 | 10 | 2,174 / 2,559 | **12 s** | 499 s | 3,770 s |
 
 ## Scope of the guarantees
 
@@ -225,7 +213,6 @@ The guarantees cover the orchestration logic, that is, whether and how fast a fa
   author  = {Feng, Ping and Wang, Jinguang and Guo, Qixin and Ning, Jiahong and
              Yang, Tingting and Friderikos, Vasilis},
   journal = {Computers and Electrical Engineering},
-  note    = {Submitted},
   year    = {2026}
 }
 ```

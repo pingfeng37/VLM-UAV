@@ -12,7 +12,7 @@ from .model import BS, Facts, Profile
 
 CODE_MB = 8.2  # one AOT-compiled Wasm code module shared by all profiles (Sec. 4.2)
 
-# Table 5 / Sec. 5.1: m_w includes the vision projector; image_mb is the Docker image
+# Table S3 / Sec. 5.1: m_w includes the vision projector; image_mb is the Docker image
 PROFILES: Dict[str, Profile] = {
     "llava-1.5-7b": Profile("llava-1.5-7b", CODE_MB, 4700.0, 0.0,
                             bs_service_s=0.190, edge_service_s=None, edge_deployable=False,
@@ -28,7 +28,7 @@ PROFILES: Dict[str, Profile] = {
 # Jetson Nano 4 GB shared memory minus OS; KV cache tracked separately (Sec. 3.1)
 UAV_CAPACITY = {"mem_mb": 3000.0, "kv_mb": 600.0}
 
-# Table 3, A3 stages (Qwen2-VL-2B, edge-to-edge, 5 trials): mean and s.d. in seconds
+# Table 4, A3 stages (Qwen2-VL-2B, edge-to-edge, 5 trials): mean and s.d. in seconds
 STAGE_MEAN = {"detection": 0.1088, "lookup": 0.0001, "transfer": 1.2072, "cold_start": 0.7338}
 STAGE_SD = {"detection": 0.0120, "lookup": 0.0, "transfer": 0.1124, "cold_start": 0.0487}
 
@@ -40,7 +40,7 @@ T_MAX_S = 60.0          # per-profile edge inference timeout (Sec. 3.2)
 THETA_CONF = 0.5        # quality threshold of Eq. (2)
 THETA_NET_MS = 200.0    # congestion threshold of N_d
 THETA_REFRESH = 0.30    # drift threshold of Algorithm 1 (Sec. 5.3, A2 test)
-RECENT_WINDOW = 10      # |T_recent|: tasks in the drift indicator eta_t (not given in the paper)
+RECENT_WINDOW = 10      # |T_recent|: recent tasks in the drift indicator eta_t
 
 # Observed outcome frequencies used only to rank admissible actions (Sec. 4.1).
 OUTCOME_WEIGHTS = {"done_high": 0.9, "done_low": 0.1, "node_fail": 0.01,

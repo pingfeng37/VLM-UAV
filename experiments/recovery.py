@@ -1,9 +1,9 @@
 """Recovery experiments (Sections 5.3 and 5.5, Supplementary S4).
 
-* ``attribution``  planner x substrate matrix at the testbed scale n = 2 (Fig. 6, Table S4)
+* ``attribution``  planner x substrate matrix at the testbed scale n = 2 (Fig. 6, Table S5)
 * ``scaling``      fleet-size scaling of recovery on the Wasm substrate (Tables 8 and 9, Fig. 8)
-* ``coverage``     staging-coverage sensitivity (Table S7)
-* ``partition``    BS-partition regime, every recovery edge-to-edge (Table S8)
+* ``coverage``     staging-coverage sensitivity (Table S9)
+* ``partition``    BS-partition regime, every recovery edge-to-edge (Table S10)
 * ``link``         link-throughput sweep for FOND/Wasm at n = 2 (Fig. S3)
 
     python -m experiments.recovery [attribution|scaling|coverage|partition|link|all]
@@ -39,9 +39,9 @@ def attribution():
                          "K1_median_IQR": "%.2f [%.2f, %.2f]" % (r1["median"], r1["q1"], r1["q3"]),
                          "K1_P95": r1["p95"], "K2_median": r2["median"],
                          "succ_K1": pct(r1["success"]), "succ_K2": pct(r2["success"])})
-    write_table("table_s4_attribution", rows,
+    write_table("table_s5_attribution", rows,
                 ["planner", "substrate", "K1_median_IQR", "K1_P95", "K2_median", "succ_K1", "succ_K2"],
-                title="Table S4 / Fig. 6: planner x substrate recovery (simulation, n = 2, 30 trials)",
+                title="Table S5 / Fig. 6: planner x substrate recovery (simulation, n = 2, 30 trials)",
                 note="Recovery time in seconds, first failure to a ready fallback runtime. "
                      "Succ.: within the pooled K x 3 s budget. P95 is the second-largest of 30.")
     plot_attribution(cells, NAMES)
@@ -92,10 +92,10 @@ def coverage():
                                        staging_aware=sa, staged_fraction=frac), 1)
                 r[NAMES[pl] + ("-SA" if sa else "")] = pct(s["success"])
             rows.append(r)
-    write_table("table_s7_staging_coverage", rows,
+    write_table("table_s9_staging_coverage", rows,
                 ["n", "coverage"] + [NAMES[p] + s for p, s in [("fond", ""), ("det_pddl", ""), ("drl", ""),
                                                              ("drl", "-SA"), ("sa_opt", ""), ("sa_opt", "-SA")]],
-                title="Table S7: K = 1 recovery success vs fraction of pre-staged nodes")
+                title="Table S9: K = 1 recovery success vs fraction of pre-staged nodes")
 
 
 def partition():
@@ -110,10 +110,10 @@ def partition():
                                        staging_aware=sa, partition=True), K)
                 r[NAMES[pl] + ("-SA" if sa else "")] = "%s / %.1f" % (pct(s["success"]), s["p95"])
             rows.append(r)
-    write_table("table_s8_partition", rows,
+    write_table("table_s10_partition", rows,
                 ["K", "n"] + [NAMES[p] + s for p, s in [("fond", ""), ("det_pddl", ""), ("drl", ""),
                                                       ("drl", "-SA"), ("sa_opt", ""), ("sa_opt", "-SA")]],
-                title="Table S8: BS-partition regime (success / P95 s)")
+                title="Table S10: BS-partition regime (success / P95 s)")
 
 
 def link():
